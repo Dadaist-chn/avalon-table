@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Avalon</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123238">
+<meta name="description" content="Avalon for 5 to 10 people in the same room, one phone each.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23123238'/%3E%3Cpath d='M16 3l2.5 4V19h-5V7zM9 19h14v3H9zM14.5 22h3v7h-3z' fill='%23f1f4e8'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
+<style>
+:root{color-scheme:dark;--lake:#123238;--deep:#0b2227;--pane:#1b444b;--line:#33646b;--moon:#f1f4e8;--soft:#b3cbc9;--good:#8fd0ff;--evil:#ff8a73;--key:#f3e06b;--title:"Grenze Gotisch","Iowan Old Style",Georgia,serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--lake)}
+body{margin:0;min-height:100dvh;background:var(--lake);color:var(--moon);font:500 17px/1.45 "Alegreya Sans",system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,p{margin:0}h1,h2{font:600 32px/1.05 var(--title);text-wrap:balance}h3{font-size:17px;font-weight:800}
+button,input{font:inherit;color:inherit}
+button{min-height:48px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--pane);font-weight:700;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--moon);color:var(--deep);border-color:var(--moon);width:100%;min-height:54px;font-size:19px}
+button.text{background:none;border:0;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+svg{display:block}[hidden]{display:none!important}
+.soft{color:var(--soft)}.good{color:var(--good)}.evil{color:var(--evil)}
+#app{max-width:560px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom));display:grid;gap:18px}
+#net{position:fixed;z-index:9;inset:0 0 auto;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:var(--key);color:#2b2600;text-align:center;font-weight:700}
+#toast{position:fixed;z-index:30;inset:auto 16px calc(100px + env(safe-area-inset-bottom));max-width:528px;margin:auto;padding:12px 16px;border-radius:12px;background:var(--moon);color:var(--deep);font-weight:700;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#door{min-height:100dvh;display:grid;grid-template-rows:minmax(220px,1fr) auto;background:var(--deep)}
+#door>svg{width:100%;height:100%;position:absolute;inset:0 0 auto;height:62dvh}
+#door form{position:relative;grid-row:2;width:100%;max-width:480px;margin:auto;padding:24px 20px calc(28px + env(safe-area-inset-bottom));display:grid;gap:12px}
+#door h1{font-size:64px;line-height:.9}
+#door input{width:100%;height:56px;padding:0 16px;border:2px solid var(--moon);border-radius:12px;background:var(--deep);font-size:20px}
+#door input::placeholder{color:var(--soft)}
+#err{color:var(--evil);font-weight:700}
+
+.track{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.shield{position:relative;display:grid;justify-items:center;text-align:center}
+.shield svg{width:100%;max-width:64px;fill:var(--pane);stroke:var(--line);stroke-width:2}
+.shield b{position:absolute;top:18%;font:600 27px/1 var(--title)}
+.shield small{font-size:13px;line-height:1.2;color:var(--soft);margin-top:3px}
+.shield.now svg{stroke:var(--key);stroke-width:3.5}.shield.ok svg{fill:var(--good)}.shield.no svg{fill:var(--evil)}.shield.ok b,.shield.no b{color:var(--deep)}
+.tries{display:flex;align-items:center;gap:7px;font-size:15px;color:var(--soft)}
+.tries i{width:13px;height:13px;border-radius:50%;border:2px solid var(--line)}.tries i.x{background:var(--evil);border-color:var(--evil)}
+.say{display:grid;gap:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pair button{min-height:84px;font-size:20px}.pair button.on{background:var(--key);border-color:var(--key);color:#2b2600}
+.people{display:grid;gap:8px;grid-template-columns:1fr 1fr;padding:0;margin:0;list-style:none}
+.seat{width:100%;min-height:62px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:none;text-align:left;display:grid;align-content:center;font-weight:700;opacity:1!important}
+.seat b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.seat small{font-size:14px;line-height:1.25;color:var(--soft);font-weight:500}
+.seat.on{background:var(--moon);border-color:var(--moon);color:var(--deep)}.seat.on small{color:#34565a}
+.seat.can:not(.on){background:var(--pane)}.seat.off b{opacity:.55}.seat small.good{color:var(--good)}.seat small.evil{color:var(--evil)}
+.list{display:grid;padding:0;margin:0;list-style:none}
+.list li{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line)}
+.list li>span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list button{padding:4px 12px;min-height:44px}
+.sw{display:flex;gap:14px;align-items:center;min-height:56px;border-bottom:1px solid var(--line)}
+.sw span{flex:1;line-height:1.25}.sw small{display:block;font-size:14.5px;color:var(--soft)}
+.sw input{appearance:none;flex:none;width:52px;height:30px;margin:0;border-radius:15px;background:var(--deep);border:2px solid var(--line);position:relative}
+.sw input::after{content:"";position:absolute;inset:3px auto 3px 3px;width:20px;border-radius:50%;background:var(--soft);transition:.15s}
+.sw input:checked{background:var(--key);border-color:var(--key)}.sw input:checked::after{transform:translateX(22px);background:#2b2600}.sw input:disabled{opacity:.6}
+.invite{display:grid;grid-template-columns:116px 1fr;gap:14px;align-items:center}
+.invite .qr{background:#fff;border-radius:10px;padding:8px}.invite .qr svg{width:100%;height:auto}
+.invite p{overflow-wrap:anywhere}.invite button{margin-top:6px;min-height:44px}
+details{border-top:1px solid var(--line);padding-top:4px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer}summary::after{content:"+";margin-left:auto;font-size:24px}details[open]>summary::after{content:"–"}
+.vote{padding:10px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.35}
+#bar{position:fixed;z-index:5;inset:auto 0 0;background:var(--deep);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+#bar div{max-width:528px;margin:auto;display:flex;gap:10px}#bar button{flex:1}#bar .main{min-height:54px}
+dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 40px);overflow:auto;padding:22px 20px;border:1px solid var(--line);border-radius:18px;background:var(--lake);color:var(--moon)}
+dialog::backdrop{background:#051316d9}dialog>div{display:grid;gap:14px}
+#hold{min-height:290px;width:100%;padding:18px;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;touch-action:none;-webkit-touch-callout:none;font-weight:500}
+#hold h2{font-size:44px}#hold *{pointer-events:none}#hold ul{list-style:none;margin:0;padding:0;font-size:19px}
+.cards{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.cards i{width:54px;height:76px;border-radius:8px;display:grid;place-items:center;font:600 30px/1 var(--title);background:var(--good);color:var(--deep);animation:flip .5s both}.cards i.f{background:var(--evil)}
+@keyframes flip{from{transform:rotateY(90deg);opacity:0}}
+@media(max-width:340px){.invite{grid-template-columns:90px 1fr}#hold h2{font-size:36px}}
+@media(max-height:480px){#door>svg{display:none}#door{grid-template-rows:0 1fr}#door h1{font-size:44px}}
+</style></head><body>
+<div id="net" role="status" hidden>Reconnecting…</div>
+<main id="door" hidden>
+<svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<rect width="400" height="480" fill="#1d5a62"/><rect y="0" width="400" height="170" fill="#174a52"/>
+<circle cx="200" cy="150" r="104" fill="#f1f4e8"/><circle cx="168" cy="118" r="15" fill="#dde5d6"/><circle cx="238" cy="182" r="22" fill="#dde5d6"/><circle cx="226" cy="98" r="8" fill="#dde5d6"/>
+<path d="M0 262l46-44 38 24 40-52 52 60 40-22 48 30 44-58 50 46 42-26v90H0z" fill="#123f47"/><path d="M52 250v-34h8v-12h7v12h9v-22l9-15 9 15v22h9v-10h8v44z" fill="#0f343b"/>
+<rect y="290" width="400" height="190" fill="#0b2227"/><g fill="#f1f4e8"><rect x="120" y="300" width="160" height="4" rx="2" opacity=".7"/><rect x="146" y="316" width="118" height="4" rx="2" opacity=".5"/><rect x="104" y="334" width="132" height="4" rx="2" opacity=".35"/><rect x="168" y="354" width="104" height="4" rx="2" opacity=".25"/><rect x="140" y="378" width="90" height="4" rx="2" opacity=".15"/></g>
+<path d="M200 44l11 20v148h-22V64z" fill="#0b2227"/><path d="M200 44v168h-11V64z" fill="#2f7079"/><path d="M160 210h80l6 12h-92z" fill="#f3e06b"/><rect x="194" y="222" width="12" height="36" fill="#8d4a3b"/>
+<path d="M186 230c6-7 24-7 29 0l1 24c-3 18 0 30 4 46h-38c5-16 7-30 4-46z" fill="#e8c9ae"/><path d="M186 236h29M186 244h29" stroke="#b98f74" stroke-width="2"/><path d="M178 278c14 6 32 6 46 0l6 26h-58z" fill="#8fd0ff"/>
+<ellipse cx="200" cy="302" rx="62" ry="6" fill="none" stroke="#8fd0ff" stroke-width="2"/><ellipse cx="200" cy="304" rx="96" ry="11" fill="none" stroke="#8fd0ff" stroke-width="1.5" opacity=".5"/></svg>
+<form id="join" autocomplete="off"><h1>Avalon</h1><p>5 to 10 people, one phone each, all in the same room.</p>
+<label for="name"><b>Your name</b></label><input id="name" maxlength="16" placeholder="Name" autocapitalize="words" enterkeyhint="go" required>
+<p id="err" role="alert" hidden></p><button class="main">Join the table</button></form></main>
+<div id="app" hidden></div>
+<div id="bar" hidden><div></div></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="roleBox" aria-labelledby="roleT"><div><h2 id="roleT">Your role</h2><p class="soft">Shield your screen, then press and hold. It hides again when you let go.</p><button id="hold" aria-label="Press and hold to see your role"></button><button data-do="roleDone">Close</button></div></dialog>
+<dialog id="msgBox"><div></div></dialog>
+<script src="qr.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const room=(new URLSearchParams(location.search).get('room')||'main').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,24)||'main';
+const K='avalon:'+room,mem={};
+const load=k=>{try{return localStorage.getItem(k)??mem[k]}catch{return mem[k]}},store=(k,v)=>{mem[k]=v;try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}if(v==null)delete mem[k]};
+const ROLE={
+ merlin:['Merlin','You can see evil, but Mordred stays hidden from you. Guide the good side without giving yourself away.'],
+ percival:['Percival','Protect Merlin. Work out who the real one is.'],
+ servant:['Loyal Servant','You have no special knowledge. Watch the votes and the teams.'],
+ assassin:['Assassin','If good wins three quests, you get one chance to name Merlin and steal the game.'],
+ morgana:['Morgana','You look like Merlin to Percival.'],
+ mordred:['Mordred','Merlin does not know you are evil.'],
+ oberon:['Oberon','You are evil, but you and the other evil players do not know each other.'],
+ minion:['Minion of Mordred','You know your evil teammates. Make three quests fail.']};
+const OPT={percival:['Percival','Good. Sees Merlin and Morgana'],morgana:['Morgana','Evil. Looks like Merlin to Percival'],mordred:['Mordred','Evil. Hidden from Merlin'],oberon:['Oberon','Evil. Unknown to the other evil players'],lady:['Lady of the Lake','After quests 2, 3 and 4, one player checks another’s side']};
+const SHIELD='<svg viewBox="0 0 60 68" aria-hidden="true"><path d="M4 5h52v30c0 14-11 23-26 30C15 58 4 49 4 35z"/></svg>';
+let ws,S=null,sel=null,selKey='',tries=0,timer,lastPong=0,joining=null,down=false,dirty=false,seenResults=null,seenGame=null,html='',barAct='';
+
+/* ---------- connection: keeps itself alive and comes back by itself ---------- */
+const online=()=>ws&&ws.readyState===1;
+function connect(){
+  clearTimeout(timer);
+  if(ws&&ws.readyState<2)return;
+  const w=ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+room);
+  const slow=setTimeout(()=>w.readyState===0&&drop(w),8000);
+  w.onopen=()=>{clearTimeout(slow);lastPong=Date.now();
+    const token=load(K);
+    if(token||joining)w.send(JSON.stringify({t:'join',token,name:joining||undefined}));else{$('net').hidden=true;tries=0}};
+  w.onmessage=e=>{if(w!==ws)return;lastPong=Date.now();if(e.data==='pong')return;tries=0;$('net').hidden=true;got(JSON.parse(e.data))};
+  w.onclose=()=>{clearTimeout(slow);if(w===ws)drop(w)};
+}
+function drop(w){
+  if(w!==ws)return;
+  ws=null;try{w.close()}catch{}
+  if(S||tries>0||joining)$('net').hidden=false;
+  clearTimeout(timer);timer=setTimeout(connect,Math.min(5000,400*2**tries++));
+}
+function wake(){ // back from another app, a locked screen or a lost network
+  if(document.visibilityState==='hidden')return;
+  if(!online()){tries=0;if(ws&&ws.readyState===0)return;ws=null;connect()}
+  else{const w=ws,t=Date.now();w.send('ping');setTimeout(()=>{if(w===ws&&lastPong<t){tries=0;drop(w)}},2500)}
+  stayAwake();
+}
+for(const[t,e]of[[document,'visibilitychange'],[window,'pageshow'],[window,'online'],[window,'focus']])t.addEventListener(e,wake);
+setInterval(()=>{if(!online())return;if(Date.now()-lastPong>22000)return drop(ws);ws.send('ping')},8000);
+let lock;async function stayAwake(){try{if(S&&!(lock&&!lock.released))lock=await navigator.wakeLock.request('screen')}catch{}}
+
+function send(a,x){if(!online())return toast('Reconnecting. Try again in a moment.');ws.send(JSON.stringify({t:'act',a,k:S.key,...x}))}
+function got(m){
+  if(m.t==='you'){store(K,m.token);store('avalon:name',m.name);joining=null}
+  else if(m.t==='out'){store(K,null);S=null;joining=null;for(const d of document.querySelectorAll('dialog[open]'))d.close();door()}
+  else if(m.t==='err'){if(S)toast(m.msg);else{joining=null;store(K,null);door(m.msg)}}
+  else if(m.t==='state'){
+    const first=!S;S=m.v;if(first)stayAwake();
+    if(S.key!==selKey){sel=null;selKey=S.key}
+    const r=S.g?S.g.results.length:0;
+    if(seenGame!==S.gameNo){if(seenGame!==null&&S.phase==='reveal')scrollTo(0,0);seenGame=S.gameNo;seenResults=first?r:0;if($('msgBox').open)$('msgBox').close()}
+    if(!S.g&&$('roleBox').open)$('roleBox').close();
+    render();
+    if(S.g&&r>seenResults){seenResults=r;showResult(r-1)}
+  }
+}
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,4500)}
+function door(err){$('door').hidden=false;$('app').hidden=$('bar').hidden=true;html='';const b=$('err');b.hidden=!err;b.textContent=err||'';if(!$('name').value)$('name').value=load('avalon:name')||''}
+$('join').addEventListener('submit',e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;joining=n;$('err').hidden=true;
+  if(online())ws.send(JSON.stringify({t:'join',name:n}));else{$('net').hidden=false;connect()}});
+
+/* ---------- screens ---------- */
+const P=id=>S.players.find(p=>p.id===id)||{name:'?'},N=id=>id===S.me.id?'You':esc(P(id).name),names=a=>a.map(N).join(', ');
+const btn=(d,t,c='',x='')=>`<button data-do="${d}" class="${c}" ${x}>${t}</button>`;
+function lobby(){
+  const h=S.me.host,sit=S.players.filter(p=>!p.spec),wait=S.players.filter(p=>p.spec),url=location.origin+location.pathname+(room==='main'?'':'?room='+room);
+  let qr='';try{const q=qrcode(0,'M');q.addData(url);q.make();qr=q.createSvgTag({cellSize:4,margin:0,scalable:true})}catch{}
+  return `<header><h1>${sit.length} at the table</h1><p class="soft">${S.teams?`${S.teams[0]} good against ${S.teams[1]} evil`:'Avalon needs 5 to 10 players'}</p></header>
+  <section class="invite"><div class="qr">${qr}</div><div><b>Scan to join</b><p class="soft">${esc(url.replace(/^https?:\/\//,'').replace(/\/$/,''))}</p>${btn('copy','Copy link')}</div></section>
+  <section><h3>Players, in seating order</h3><ul class="list">${sit.map((p,i)=>`<li><span>${esc(p.name)}${p.id===S.me.id?' <span class="soft">(you)</span>':''}</span><small class="soft">${p.online?(p.host?'Host':''):'Away'}</small>${h&&i?btn('move','↑','',`data-id="${p.id}" aria-label="Move ${esc(p.name)} up"`):''}${h&&p.id!==S.me.id?btn('kick','✕','',`data-id="${p.id}" aria-label="Remove ${esc(p.name)}"`):''}</li>`).join('')}</ul>
+  <p class="soft" style="margin-top:8px">${h?'Use ↑ to match how you sit. The leader passes down this list.':'The leader passes down this list.'}</p>${wait.length?`<p class="soft">Watching: ${wait.map(p=>esc(p.name)).join(', ')}</p>`:''}</section>
+  <section><h3>Roles</h3><p class="soft">Merlin and the Assassin are always in.${S.auto?' Set for your player count.':''}</p>${Object.entries(OPT).map(([o,[t,d]])=>`<label class="sw"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" data-set="${o}" ${S.settings[o]?'checked':''} ${h?'':'disabled'}></label>`).join('')}${h&&!S.auto?btn('auto','Use recommended roles','text'):''}</section>
+  <div class="pair">${btn('rules','How to play','','style="min-height:48px;font-size:17px"')}${btn('leave','Leave table','','style="min-height:48px;font-size:17px"')}</div>`;
+}
+function game(){
+  const g=S.g,me=S.me.id,play=g.seats.includes(me),size=g.sizes[g.quest],lead=g.leader===me,on=g.draft.includes(me),L=N(g.leader);
+  let h='',p='',act='',can=null,pick=[];const need=size-g.draft.length;
+  if(S.phase==='reveal'){const d=g.ready.includes(me);h='Look at your role';p=`${g.ready.length} of ${g.seats.length} players are ready.`;if(play)act=d?'<p><b>You are ready.</b> Waiting for the others.</p>':btn('role','See my role','main')}
+  if(S.phase==='propose'){h=lead?`Pick ${size} for quest ${g.quest+1}`:`${L} is picking a team`;p=lead?(need>0?`Talk it over, then tap ${need} more.`:'Ready to put to the vote.'):`Quest ${g.quest+1} takes ${size} players. Talk it over.`;if(lead){can=()=>true;act=btn('propose','Put to the vote','main',need?'disabled':'')}pick=g.draft}
+  if(S.phase==='vote'){const d=g.voted.includes(me);h='Vote on this team';p=`${lead?'You chose':L+' chose'} <b>${names(g.draft)}</b>. ${g.attempt===5?'<b class="evil">If this vote fails, evil wins.</b>':'More than half must approve.'}`;pick=g.draft;
+    if(play)act=d?`<p><b>Vote sent.</b> ${g.voted.length} of ${g.seats.length} have voted.</p>`:`<div class="pair">${btn('sel','Approve',sel==='yes'?'on':'',`data-v="yes" aria-pressed="${sel==='yes'}"`)}${btn('sel','Reject',sel==='no'?'on':'',`data-v="no" aria-pressed="${sel==='no'}"`)}</div>${btn('vote','Send vote','main',sel?'':'disabled')}`}
+  if(S.phase==='quest'){const d=g.played.includes(me);h=on?'You are on the quest':'The quest is under way';pick=g.draft;p=`${g.played.length} of ${size} cards are in.${g.twoFails&&g.quest===3?' This quest needs two Fail cards to fail.':''}`;
+    if(on)act=d?'<p><b>Card sent.</b> Waiting for the others.</p>':`<p class="soft">Shield your screen. Good players must play Success.</p><div class="pair">${btn('sel','Success',sel==='success'?'on':'',`data-v="success" aria-pressed="${sel==='success'}"`)}${btn('sel','Fail',sel==='fail'?'on':'',`data-v="fail" aria-pressed="${sel==='fail'}"`)}</div>${btn('card','Send card','main',sel?'':'disabled')}`}
+  if(S.phase==='lady'){const mine=g.lady.holder===me;h='Lady of the Lake';p=mine?'Choose a player to learn if they are good or evil.':`${N(g.lady.holder)} is choosing a player to check.`;if(mine){can=x=>!g.lady.used.includes(x);pick=[sel];act=btn('lady','Check this player','main',sel?'':'disabled')}}
+  if(S.phase==='assassin'){const mine=S.secret&&S.secret.role==='assassin';h=mine?'Find Merlin':'Good won three quests';p=mine?'Talk with your evil teammates, then name Merlin. You have one try.':'Evil is revealed. The Assassin now gets one try to name Merlin.';if(mine){can=x=>!g.shown[x];pick=[sel];act=btn('stab','Name as Merlin','main',sel?'':'disabled')}}
+  if(S.phase==='end'){h=`<span class="${g.winner}">${g.winner==='good'?'Good wins':'Evil wins'}</span>`;p=esc(g.reason);if(S.me.host)act=btn('again','Back to the table','main');else act='<p class="soft">The host can start the next game.</p>'}
+  const seats=g.seats.map(id=>{const q=P(id),r=g.shown[id],c=can&&can(id),t=[];
+    if(r)t.push(`<span class="${['merlin','percival','servant'].includes(r)?'good':'evil'}">${ROLE[r][0]}</span>`);
+    if(!q.online)t.push('Away');if(id===g.leader&&S.phase!=='end'&&S.phase!=='assassin')t.push('Leader');if(g.lady&&g.lady.holder===id&&S.phase!=='end')t.push('Lady');
+    if(S.phase==='reveal'&&g.ready.includes(id))t.push('Ready');if(S.phase==='vote')t.push(g.voted.includes(id)?'Voted':'Thinking');if(S.phase==='quest'&&g.draft.includes(id))t.push(g.played.includes(id)?'Card in':'On quest');
+    const v=pick.includes(id),cl=`seat ${v?'on':''} ${c?'can':''} ${q.online?'':'off'}`,inner=`<b>${esc(q.name)}${id===me?' (you)':''}</b><small>${t.join(' · ')||'&nbsp;'}</small>`;
+    return `<li>${can?`<button class="${cl}" data-do="seat" data-id="${id}" aria-pressed="${v}" ${c?'':'disabled'}>${inner}</button>`:`<div class="${cl}">${inner}</div>`}</li>`}).join('');
+  barAct=can?act:'';
+  const hist=[...g.history].reverse(),last=hist[0];
+  const vote=x=>`<div class="vote"><b>Quest ${x.quest+1}, try ${x.attempt}: <span class="${x.approved?'good':'evil'}">${x.approved?'approved':'rejected'}</span></b><br>${N(x.leader)} chose ${names(x.team)}<br><span class="good">Approve:</span> ${names(g.seats.filter(i=>x.votes[i]))||'nobody'}<br><span class="evil">Reject:</span> ${names(g.seats.filter(i=>!x.votes[i]))||'nobody'}</div>`;
+  return `<div class="track">${g.sizes.map((n,i)=>{const r=g.results[i];return `<div class="shield ${r?(r.success?'ok':'no'):''} ${i===g.quest&&S.phase!=='end'?'now':''}">${SHIELD}<b>${n}</b><small>${r?(r.success?'Success':'Failed'):g.twoFails&&i===3?'2 fails':'Quest '+(i+1)}</small></div>`}).join('')}</div>
+  ${['propose','vote'].includes(S.phase)?`<div class="tries">Rejected teams ${[1,2,3,4,5].map(i=>`<i class="${i<g.attempt?'x':''}"></i>`).join('')} ${g.attempt-1} of 5</div>`:''}
+  <section class="say"><h1>${h}</h1><p>${p}</p></section>${can?'':act?`<section class="say" style="gap:12px">${act}</section>`:''}
+  <ul class="people">${seats}</ul>
+  ${!play&&S.phase!=='end'?'<p class="soft">You are watching. You get a seat when this game ends.</p>':''}
+  ${last&&S.phase!=='end'&&S.phase!=='vote'?`<section><h3>Last vote</h3>${vote(last)}</section>`:''}
+  <details id="hist"><summary>All votes and quests</summary>${g.results.map((r,i)=>`<div class="vote"><b>Quest ${i+1}: <span class="${r.success?'good':'evil'}">${r.success?'success':'failed'}</span></b>, ${r.fails} Fail ${r.fails===1?'card':'cards'}<br>${names(r.team)}</div>`).join('')}${g.lady?g.lady.log.map(l=>`<div class="vote">${N(l.from)} checked ${N(l.to)} with the Lady of the Lake</div>`).join(''):''}${hist.map(vote).join('')||'<p class="soft">Nothing yet.</p>'}</details>
+  <div>${btn('rules','How to play','text')}${S.me.host&&S.phase!=='end'?btn('stop','End this game','text'):''}${!play?btn('leave','Leave table','text'):''}</div>`;
+}
+function render(){
+  if(!S)return;if(down){dirty=true;return}
+  $('door').hidden=true;$('app').hidden=false;
+  let h=(S.notice?`<p class="soft">${esc(S.notice)}</p>`:'')+(!S.hostOnline&&!S.me.host?`<section class="say"><p>The host is away.</p>${btn('claim','Become host')}</section>`:'')+(S.g?game():lobby());
+  if(h!==html){const o=$('hist')&&$('hist').open,f=document.activeElement&&document.activeElement.dataset,k=f&&f.do?`[data-do="${f.do}"]${f.id?`[data-id="${f.id}"]`:''}${f.v?`[data-v="${f.v}"]`:''}`:f&&f.set?`[data-set="${f.set}"]`:'';
+    $('app').innerHTML=html=h;if(o&&$('hist'))$('hist').open=true;if(k){const e=$('app').querySelector(k);if(e)e.focus({preventScroll:true})}}
+  let b='';if(!S.g)barAct='';
+  if(!S.g)b=S.me.host?btn('start',S.problem?esc(S.problem):'Start game','main',S.problem?'disabled':''):`<p class="soft" style="margin:auto;text-align:center">${S.problem?esc(S.problem)+'.':'Waiting for the host to start.'}</p>`;
+  else if(S.secret&&S.phase!=='end')b=btn('role','My role','','style="min-height:54px"')+(barAct&&barAct.replace('class="main"','class="main" style="flex:1.8;width:auto"'));
+  $('bar').hidden=!b;$('bar').firstElementChild.innerHTML=b;
+}
+function box(h){const d=$('msgBox');d.firstElementChild.innerHTML=h;if(!d.open)d.showModal()}
+function showResult(i){
+  const g=S.g,r=g.results[i],n=r.team.length;if($('roleBox').open)$('roleBox').close();
+  box(`<h2>Quest ${i+1} <span class="${r.success?'good':'evil'}">${r.success?'succeeded':'failed'}</span></h2><div class="cards">${Array.from({length:n},(_,j)=>`<i class="${j>=n-r.fails?'f':''}" style="animation-delay:${.35*j}s">${j>=n-r.fails?'F':'S'}</i>`).join('')}</div><p>${n-r.fails} Success, ${r.fails} Fail. Team: ${names(r.team)}.</p>${btn('close','Continue','main')}`);
+}
+function hide(){$('hold').innerHTML='<h2>Hold to look</h2><span class="soft">Keep others from seeing your screen</span>'}
+function show(){const s=S&&S.secret;if(!s)return;const[t,d]=ROLE[s.role],li=a=>`<ul>${a.map(x=>`<li><b>${esc(P(x.id).name)}</b>: ${x.as}</li>`).join('')}</ul>`;
+  $('hold').innerHTML=`<span>You are ${s.side}</span><h2 class="${s.side}">${t}</h2><span>${d}</span>${s.sees.length?li(s.sees):''}${s.lady.length?'<span>Lady of the Lake told you</span>'+li(s.lady):''}`;show.done=true}
+const RULES=`<h2>How to play</h2><p><b>Goal.</b> Good wins by completing three quests and keeping Merlin hidden. Evil wins by failing three quests, or by naming Merlin at the end.</p><p><b>1. Pick.</b> The leader chooses a team. Talk about it out loud.</p><p><b>2. Vote.</b> Everyone votes. If more than half approve, the team goes. If not, the next player leads. Five rejected teams in a row means evil wins.</p><p><b>3. Quest.</b> Each team member secretly plays Success or Fail. Good must play Success. One Fail sinks the quest. With 7 or more players, quest 4 needs two.</p><p><b>4. The last try.</b> If good completes three quests, the Assassin names one player. If it is Merlin, evil wins.</p><p><b>Lost your connection?</b> Open the page again on the same phone and your seat is waiting. On another browser, enter the same name.</p>`;
+
+/* ---------- taps ---------- */
+const flush=()=>{down=false;if(dirty){dirty=false;render()}};
+addEventListener('pointerdown',()=>{down=true},true);for(const e of['pointerup','pointercancel'])addEventListener(e,()=>setTimeout(flush,60),true);
+addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b||b.disabled)return;const d=b.dataset;down=false;dirty=false;
+  ({role(){show.done=false;hide();$('roleBox').showModal()},
+    roleDone(){$('roleBox').close()},close(){$('msgBox').close()},rules(){box(RULES+btn('close','Close','main'))},
+    start(){send('start')},auto(){send('auto')},move(){send('move',{id:d.id})},kick(){box(`<h2>Remove ${esc(P(d.id).name)}?</h2><p>They can join again with their name.</p>${btn('kickYes','Remove','main',`data-id="${d.id}"`)}${btn('close','Cancel')}`)},kickYes(){$('msgBox').close();send('kick',{id:d.id})},
+    leave(){send('leave')},claim(){send('claimHost')},
+    stop(){box(`<h2>End this game?</h2><p>Everyone goes back to the table, and this game is lost.</p>${btn('stopYes','End game','main')}${btn('close','Keep playing')}`)},stopYes(){$('msgBox').close();send('lobby')},again(){send('lobby')},
+    sel(){sel=d.v;render()},vote(){send('vote',{yes:sel==='yes'})},card(){send('card',{c:sel})},propose(){send('propose')},
+    seat(){if(S.phase==='propose')send('pick',{id:d.id});else{sel=d.id;render()}},
+    lady(){send('lady',{id:sel});toast('Open My role to see the answer.')},stab(){send('stab',{id:sel})},
+    copy(){const u=location.origin+location.pathname+(room==='main'?'':'?room='+room);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Link copied'),()=>toast('Copy it from the address bar'))}
+  })[d.do]?.();render()});
+addEventListener('change',e=>{const o=e.target.dataset&&e.target.dataset.set;if(o)send('set',{o,on:e.target.checked})});
+const H=$('hold');H.addEventListener('pointerdown',e=>{e.preventDefault();try{H.setPointerCapture(e.pointerId)}catch{}show()});
+for(const e of['pointerup','pointercancel','lostpointercapture','blur'])H.addEventListener(e,hide);
+H.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();show()}});H.addEventListener('keyup',hide);H.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('visibilitychange',hide);
+$('roleBox').addEventListener('close',()=>{hide();if(show.done&&S&&S.phase==='reveal'&&!S.g.ready.includes(S.me.id))send('ready')});
+hide();if(!load(K))door();connect();
+}
+</script></body></html>
