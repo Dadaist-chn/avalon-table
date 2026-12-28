@@ -69,11 +69,24 @@ details{border-top:1px solid var(--line);padding-top:4px}summary{min-height:44px
 #bar div{max-width:528px;margin:auto;display:flex;gap:10px}#bar button{flex:1}#bar .main{min-height:54px}
 dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 40px);overflow:auto;padding:22px 20px;border:1px solid var(--line);border-radius:18px;background:var(--lake);color:var(--moon)}
 dialog::backdrop{background:#051316d9}dialog>div{display:grid;gap:14px}
-#hold{min-height:290px;width:100%;padding:18px;display:grid;align-content:center;justify-items:center;gap:10px;text-align:center;touch-action:none;-webkit-touch-callout:none;font-weight:500}
-#hold h2{font-size:44px}#hold *{pointer-events:none}#hold ul{list-style:none;margin:0;padding:0;font-size:19px}
-.cards{display:flex;justify-content:center;flex-wrap:wrap;gap:8px}.cards i{width:54px;height:76px;border-radius:8px;display:grid;place-items:center;font:600 30px/1 var(--title);background:var(--good);color:var(--deep);animation:flip .5s both}.cards i.f{background:var(--evil)}
-@keyframes flip{from{transform:rotateY(90deg);opacity:0}}
-@media(max-width:340px){.invite{grid-template-columns:90px 1fr}#hold h2{font-size:36px}}
+#hold{width:100%;min-height:0;padding:0;border:0;background:none;display:grid;justify-items:center;align-content:start;gap:12px;text-align:center;touch-action:none;-webkit-touch-callout:none;font-weight:500}
+#hold *{pointer-events:none}#hold .flip{width:min(56vw,27dvh,230px)}
+#tell{min-height:128px;font-size:17px;line-height:1.35;display:grid;gap:6px;align-content:start}#tell b{font-weight:800}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.card,.token,.mini,.ico{display:block;width:100%;height:auto}
+.flip{perspective:900px;display:block}.flip>span{display:block;position:relative;transform-style:preserve-3d;transition:transform .32s}
+.flip>span>span{display:block;-webkit-backface-visibility:hidden;backface-visibility:hidden}.flip>span>span+span{position:absolute;inset:0;transform:rotateY(180deg)}
+.open .flip>span{transform:rotateY(180deg)}.flip.deal>span{transform:rotateY(180deg);animation:deal .55s both}
+@keyframes deal{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+.cards{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}.cards .flip{width:min(26%,96px)}
+.pair.pick{justify-items:center;padding:8px 0}.pair.pick button{padding:6px;min-height:0;width:min(100%,176px);background:none;border:3px solid transparent;border-radius:20px;font-size:17px;transition:transform .15s}
+.pair.pick button.on{background:none;color:var(--moon);border-color:var(--key);transform:translateY(-6px)}.pair.pick .token{width:104px;margin:4px auto 6px}
+.down{width:104px;margin:6px auto 2px}
+.votes{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:12px 8px;text-align:center;font-size:15px;line-height:1.2}.votes .flip{width:60px;margin:0 auto 5px}.votes div>b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat.art{grid-template-columns:44px 1fr;column-gap:10px;padding:6px 10px 6px 6px}.seat.art .mini{grid-row:1/3;border-radius:8px}.seat.art b{align-self:end}
+.ico{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:4px}.sw .mini{width:44px;flex:none;border-radius:8px}.sw .ico{width:44px;height:44px;margin:0;flex:none}
+@media(max-height:660px){#roleBox p{display:none}#hold .flip{width:24dvh}#tell{min-height:110px}}
+@media(max-width:340px){.invite{grid-template-columns:90px 1fr}}
 @media(max-height:480px){#door>svg{display:none}#door{grid-template-rows:0 1fr}#door h1{font-size:44px}}
 </style></head><body>
 <div id="net" role="status" hidden>Reconnecting…</div>
@@ -92,9 +105,9 @@ dialog::backdrop{background:#051316d9}dialog>div{display:grid;gap:14px}
 <div id="app" hidden></div>
 <div id="bar" hidden><div></div></div>
 <div id="toast" role="status" hidden></div>
-<dialog id="roleBox" aria-labelledby="roleT"><div><h2 id="roleT">Your role</h2><p class="soft">Shield your screen, then press and hold. It hides again when you let go.</p><button id="hold" aria-label="Press and hold to see your role"></button><button data-do="roleDone">Close</button></div></dialog>
+<dialog id="roleBox" aria-labelledby="roleT"><div><h2 id="roleT">Your role</h2><p class="soft">Shield your screen, then press and hold. It hides again when you let go.</p><button id="hold"><span class="flip"><span><span id="cardBack"></span><span id="cardFront"></span></span></span><span id="tell"></span></button><button data-do="roleDone">Close</button></div></dialog>
 <dialog id="msgBox"><div></div></dialog>
-<script src="qr.js"></script>
+<script src="qr.js"></script><script src="cards.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -112,7 +125,7 @@ const ROLE={
  minion:['Minion of Mordred','You know your evil teammates. Make three quests fail.']};
 const OPT={percival:['Percival','Good. Sees Merlin and Morgana'],morgana:['Morgana','Evil. Looks like Merlin to Percival'],mordred:['Mordred','Evil. Hidden from Merlin'],oberon:['Oberon','Evil. Unknown to the other evil players'],lady:['Lady of the Lake','After quests 2, 3 and 4, one player checks another’s side']};
 const SHIELD='<svg viewBox="0 0 60 68" aria-hidden="true"><path d="M4 5h52v30c0 14-11 23-26 30C15 58 4 49 4 35z"/></svg>';
-let ws,S=null,sel=null,selKey='',tries=0,timer,lastPong=0,joining=null,down=false,dirty=false,seenResults=null,seenGame=null,html='',barAct='';
+let ws,S=null,sel=null,selKey='',tries=0,timer,lastPong=0,joining=null,down=false,dirty=false,seenResults=null,seenVotes=0,seenGame=null,html='',barAct='';
 
 /* ---------- connection: keeps itself alive and comes back by itself ---------- */
 const online=()=>ws&&ws.readyState===1;
@@ -151,10 +164,11 @@ function got(m){
   else if(m.t==='state'){
     const first=!S;S=m.v;if(first)stayAwake();
     if(S.key!==selKey){sel=null;selKey=S.key}
-    const r=S.g?S.g.results.length:0;
-    if(seenGame!==S.gameNo){if(seenGame!==null&&S.phase==='reveal')scrollTo(0,0);seenGame=S.gameNo;seenResults=first?r:0;if($('msgBox').open)$('msgBox').close()}
+    const r=S.g?S.g.results.length:0,q=S.g?S.g.history.length:0;
+    if(seenGame!==S.gameNo){if(seenGame!==null&&S.phase==='reveal')scrollTo(0,0);seenGame=S.gameNo;seenResults=first?r:0;seenVotes=first?q:0;if($('msgBox').open)$('msgBox').close()}
     if(!S.g&&$('roleBox').open)$('roleBox').close();
     render();
+    if(S.g&&q>seenVotes){seenVotes=q;if(r===seenResults)showVotes(S.g.history[q-1])}
     if(S.g&&r>seenResults){seenResults=r;showResult(r-1)}
   }
 }
@@ -173,7 +187,7 @@ function lobby(){
   <section class="invite"><div class="qr">${qr}</div><div><b>Scan to join</b><p class="soft">${esc(url.replace(/^https?:\/\//,'').replace(/\/$/,''))}</p>${btn('copy','Copy link')}</div></section>
   <section><h3>Players, in seating order</h3><ul class="list">${sit.map((p,i)=>`<li><span>${esc(p.name)}${p.id===S.me.id?' <span class="soft">(you)</span>':''}</span><small class="soft">${p.online?(p.host?'Host':''):'Away'}</small>${h&&i?btn('move','↑','',`data-id="${p.id}" aria-label="Move ${esc(p.name)} up"`):''}${h&&p.id!==S.me.id?btn('kick','✕','',`data-id="${p.id}" aria-label="Remove ${esc(p.name)}"`):''}</li>`).join('')}</ul>
   <p class="soft" style="margin-top:8px">${h?'Use ↑ to match how you sit. The leader passes down this list.':'The leader passes down this list.'}</p>${wait.length?`<p class="soft">Watching: ${wait.map(p=>esc(p.name)).join(', ')}</p>`:''}</section>
-  <section><h3>Roles</h3><p class="soft">Merlin and the Assassin are always in.${S.auto?' Set for your player count.':''}</p>${Object.entries(OPT).map(([o,[t,d]])=>`<label class="sw"><span><b>${t}</b><small>${d}</small></span><input type="checkbox" data-set="${o}" ${S.settings[o]?'checked':''} ${h?'':'disabled'}></label>`).join('')}${h&&!S.auto?btn('auto','Use recommended roles','text'):''}</section>
+  <section><h3>Roles</h3><p class="soft">Merlin and the Assassin are always in.${S.auto?' Set for your player count.':''}</p>${Object.entries(OPT).map(([o,[t,d]])=>`<label class="sw">${o==='lady'?ART.lake:ART.mini(o)}<span><b>${t}</b><small>${d}</small></span><input type="checkbox" data-set="${o}" ${S.settings[o]?'checked':''} ${h?'':'disabled'}></label>`).join('')}${h&&!S.auto?btn('auto','Use recommended roles','text'):''}</section>
   <div class="pair">${btn('rules','How to play','','style="min-height:48px;font-size:17px"')}${btn('leave','Leave table','','style="min-height:48px;font-size:17px"')}</div>`;
 }
 function game(){
@@ -182,17 +196,17 @@ function game(){
   if(S.phase==='reveal'){const d=g.ready.includes(me);h='Look at your role';p=`${g.ready.length} of ${g.seats.length} players are ready.`;if(play)act=d?'<p><b>You are ready.</b> Waiting for the others.</p>':btn('role','See my role','main')}
   if(S.phase==='propose'){h=lead?`Pick ${size} for quest ${g.quest+1}`:`${L} is picking a team`;p=lead?(need>0?`Talk it over, then tap ${need} more.`:'Ready to put to the vote.'):`Quest ${g.quest+1} takes ${size} players. Talk it over.`;if(lead){can=()=>true;act=btn('propose','Put to the vote','main',need?'disabled':'')}pick=g.draft}
   if(S.phase==='vote'){const d=g.voted.includes(me);h='Vote on this team';p=`${lead?'You chose':L+' chose'} <b>${names(g.draft)}</b>. ${g.attempt===5?'<b class="evil">If this vote fails, evil wins.</b>':'More than half must approve.'}`;pick=g.draft;
-    if(play)act=d?`<p><b>Vote sent.</b> ${g.voted.length} of ${g.seats.length} have voted.</p>`:`<div class="pair">${btn('sel','Approve',sel==='yes'?'on':'',`data-v="yes" aria-pressed="${sel==='yes'}"`)}${btn('sel','Reject',sel==='no'?'on':'',`data-v="no" aria-pressed="${sel==='no'}"`)}</div>${btn('vote','Send vote','main',sel?'':'disabled')}`}
+    if(play)act=d?`<div class="down">${ART.token(null)}</div><p style="text-align:center"><b>Your vote is face down.</b> ${g.voted.length} of ${g.seats.length} have voted.</p>`:`<div class="pair pick">${btn('sel',ART.token(true)+'Approve',sel==='yes'?'on':'',`data-v="yes" aria-pressed="${sel==='yes'}"`)}${btn('sel',ART.token(false)+'Reject',sel==='no'?'on':'',`data-v="no" aria-pressed="${sel==='no'}"`)}</div>${btn('vote','Send vote','main',sel?'':'disabled')}`}
   if(S.phase==='quest'){const d=g.played.includes(me);h=on?'You are on the quest':'The quest is under way';pick=g.draft;p=`${g.played.length} of ${size} cards are in.${g.twoFails&&g.quest===3?' This quest needs two Fail cards to fail.':''}`;
-    if(on)act=d?'<p><b>Card sent.</b> Waiting for the others.</p>':`<p class="soft">Shield your screen. Good players must play Success.</p><div class="pair">${btn('sel','Success',sel==='success'?'on':'',`data-v="success" aria-pressed="${sel==='success'}"`)}${btn('sel','Fail',sel==='fail'?'on':'',`data-v="fail" aria-pressed="${sel==='fail'}"`)}</div>${btn('card','Send card','main',sel?'':'disabled')}`}
+    if(on)act=d?`<div class="down">${ART.questBack}</div><p style="text-align:center"><b>Your card is face down.</b> Waiting for the others.</p>`:`<p class="soft">Shield your screen. Good players must play Success.</p><div class="pair pick">${btn('sel',ART.face('success'),sel==='success'?'on':'',`aria-label="Success" data-v="success" aria-pressed="${sel==='success'}"`)}${btn('sel',ART.face('fail'),sel==='fail'?'on':'',`aria-label="Fail" data-v="fail" aria-pressed="${sel==='fail'}"`)}</div>${btn('card','Send card','main',sel?'':'disabled')}`}
   if(S.phase==='lady'){const mine=g.lady.holder===me;h='Lady of the Lake';p=mine?'Choose a player to learn if they are good or evil.':`${N(g.lady.holder)} is choosing a player to check.`;if(mine){can=x=>!g.lady.used.includes(x);pick=[sel];act=btn('lady','Check this player','main',sel?'':'disabled')}}
   if(S.phase==='assassin'){const mine=S.secret&&S.secret.role==='assassin';h=mine?'Find Merlin':'Good won three quests';p=mine?'Talk with your evil teammates, then name Merlin. You have one try.':'Evil is revealed. The Assassin now gets one try to name Merlin.';if(mine){can=x=>!g.shown[x];pick=[sel];act=btn('stab','Name as Merlin','main',sel?'':'disabled')}}
   if(S.phase==='end'){h=`<span class="${g.winner}">${g.winner==='good'?'Good wins':'Evil wins'}</span>`;p=esc(g.reason);if(S.me.host)act=btn('again','Back to the table','main');else act='<p class="soft">The host can start the next game.</p>'}
   const seats=g.seats.map(id=>{const q=P(id),r=g.shown[id],c=can&&can(id),t=[];
     if(r)t.push(`<span class="${['merlin','percival','servant'].includes(r)?'good':'evil'}">${ROLE[r][0]}</span>`);
-    if(!q.online)t.push('Away');if(id===g.leader&&S.phase!=='end'&&S.phase!=='assassin')t.push('Leader');if(g.lady&&g.lady.holder===id&&S.phase!=='end')t.push('Lady');
+    if(!q.online)t.push('Away');if(id===g.leader&&S.phase!=='end'&&S.phase!=='assassin')t.push(ART.crown+'Leader');if(g.lady&&g.lady.holder===id&&S.phase!=='end')t.push(ART.lake+'Lady');
     if(S.phase==='reveal'&&g.ready.includes(id))t.push('Ready');if(S.phase==='vote')t.push(g.voted.includes(id)?'Voted':'Thinking');if(S.phase==='quest'&&g.draft.includes(id))t.push(g.played.includes(id)?'Card in':'On quest');
-    const v=pick.includes(id),cl=`seat ${v?'on':''} ${c?'can':''} ${q.online?'':'off'}`,inner=`<b>${esc(q.name)}${id===me?' (you)':''}</b><small>${t.join(' · ')||'&nbsp;'}</small>`;
+    const v=pick.includes(id),cl=`seat ${r?'art':''} ${v?'on':''} ${c?'can':''} ${q.online?'':'off'}`,inner=`${r?ART.mini(r):''}<b>${esc(q.name)}${id===me?' (you)':''}</b><small>${t.join(' · ')||'&nbsp;'}</small>`;
     return `<li>${can?`<button class="${cl}" data-do="seat" data-id="${id}" aria-pressed="${v}" ${c?'':'disabled'}>${inner}</button>`:`<div class="${cl}">${inner}</div>`}</li>`}).join('');
   barAct=can?act:'';
   const hist=[...g.history].reverse(),last=hist[0];
@@ -220,11 +234,19 @@ function render(){
 function box(h){const d=$('msgBox');d.firstElementChild.innerHTML=h;if(!d.open)d.showModal()}
 function showResult(i){
   const g=S.g,r=g.results[i],n=r.team.length;if($('roleBox').open)$('roleBox').close();
-  box(`<h2>Quest ${i+1} <span class="${r.success?'good':'evil'}">${r.success?'succeeded':'failed'}</span></h2><div class="cards">${Array.from({length:n},(_,j)=>`<i class="${j>=n-r.fails?'f':''}" style="animation-delay:${.35*j}s">${j>=n-r.fails?'F':'S'}</i>`).join('')}</div><p>${n-r.fails} Success, ${r.fails} Fail. Team: ${names(r.team)}.</p>${btn('close','Continue','main')}`);
+  box(`<h2>Quest ${i+1} <span class="${r.success?'good':'evil'}">${r.success?'succeeded':'failed'}</span></h2><div class="cards">${Array.from({length:n},(_,j)=>flip(ART.questBack,ART.face(j>=n-r.fails?'fail':'success'),.5+.6*j)).join('')}</div><p>${n-r.fails} Success, ${r.fails} Fail. Team: ${names(r.team)}.</p>${btn('close','Continue','main')}`);
 }
-function hide(){$('hold').innerHTML='<h2>Hold to look</h2><span class="soft">Keep others from seeing your screen</span>'}
-function show(){const s=S&&S.secret;if(!s)return;const[t,d]=ROLE[s.role],li=a=>`<ul>${a.map(x=>`<li><b>${esc(P(x.id).name)}</b>: ${x.as}</li>`).join('')}</ul>`;
-  $('hold').innerHTML=`<span>You are ${s.side}</span><h2 class="${s.side}">${t}</h2><span>${d}</span>${s.sees.length?li(s.sees):''}${s.lady.length?'<span>Lady of the Lake told you</span>'+li(s.lady):''}`;show.done=true}
+const flip=(a,b,s)=>`<span class="flip deal"><span style="animation-delay:${s}s"><span>${a}</span><span>${b}</span></span></span>`;
+function showVotes(x){
+  const g=S.g,y=g.seats.filter(i=>x.votes[i]).length;if($('roleBox').open)$('roleBox').close();
+  box(`<h2>Team <span class="${x.approved?'good':'evil'}">${x.approved?'approved':'rejected'}</span></h2><p>${y} approve, ${g.seats.length-y} reject. Team: ${names(x.team)}.</p><div class="votes">${g.seats.map(i=>`<div>${flip(ART.token(null),ART.token(x.votes[i]),.5)}<b>${N(i)}</b><span class="sr">${x.votes[i]?'approve':'reject'}</span></div>`).join('')}</div>${btn('close','Continue','main')}`);
+}
+let wipe;
+$('cardBack').innerHTML=ART.back;
+function hide(now){$('hold').classList.remove('open');$('tell').innerHTML='<b>Hold to look</b>';clearTimeout(wipe);const w=()=>$('cardFront').innerHTML='';now===true?w():wipe=setTimeout(w,330)}
+function show(){const s=S&&S.secret;if(!s)return;clearTimeout(wipe);const[t,d]=ROLE[s.role];
+  const by=a=>[...new Set(a.map(x=>x.as))].map(k=>`<span><span class="${k==='Evil'?'evil':'good'}">${k}:</span> <b>${a.filter(x=>x.as===k).map(x=>esc(P(x.id).name)).join(', ')}</b></span>`).join('');
+  $('cardFront').innerHTML=ART.face(s.role);$('tell').innerHTML=`<span class="sr">You are ${t}, ${s.side}.</span><span>${d}</span>${by(s.sees)}${s.lady.length?'<span>Lady of the Lake told you</span>'+by(s.lady):''}`;$('hold').classList.add('open');show.done=true}
 const RULES=`<h2>How to play</h2><p><b>Goal.</b> Good wins by completing three quests and keeping Merlin hidden. Evil wins by failing three quests, or by naming Merlin at the end.</p><p><b>1. Pick.</b> The leader chooses a team. Talk about it out loud.</p><p><b>2. Vote.</b> Everyone votes. If more than half approve, the team goes. If not, the next player leads. Five rejected teams in a row means evil wins.</p><p><b>3. Quest.</b> Each team member secretly plays Success or Fail. Good must play Success. One Fail sinks the quest. With 7 or more players, quest 4 needs two.</p><p><b>4. The last try.</b> If good completes three quests, the Assassin names one player. If it is Merlin, evil wins.</p><p><b>Lost your connection?</b> Open the page again on the same phone and your seat is waiting. On another browser, enter the same name.</p>`;
 
 /* ---------- taps ---------- */
@@ -245,7 +267,7 @@ addEventListener('change',e=>{const o=e.target.dataset&&e.target.dataset.set;if(
 const H=$('hold');H.addEventListener('pointerdown',e=>{e.preventDefault();try{H.setPointerCapture(e.pointerId)}catch{}show()});
 for(const e of['pointerup','pointercancel','lostpointercapture','blur'])H.addEventListener(e,hide);
 H.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();show()}});H.addEventListener('keyup',hide);H.addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('visibilitychange',hide);
+document.addEventListener('visibilitychange',()=>hide(true));
 $('roleBox').addEventListener('close',()=>{hide();if(show.done&&S&&S.phase==='reveal'&&!S.g.ready.includes(S.me.id))send('ready')});
 hide();if(!load(K))door();connect();
 }

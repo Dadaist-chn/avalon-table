@@ -24,4 +24,4 @@ Open `http://<your computer's IP address>:8787` on every phone. Some school and 
 - Everyone who opens the address sits at the same table. For a second table, add `?room=blue` (letters, digits, hyphens).
 - A phone keeps its seat key in the browser. In another browser, the same name takes the seat back once the old page has been closed for about 30 seconds. The table is told when this happens during a game.
 - A table that nobody uses for 12 hours clears itself.
-- Rules: `src/game.js`. Server: `src/worker.js`. Page: `public/index.html`. Tests: `npm test`.
+- Rules: `src/game.js`. Server: `src/worker.js`. Page: `public/index.html`. Card art: `public/cards.js`. Tests: `npm test`.
